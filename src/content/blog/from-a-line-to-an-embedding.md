@@ -186,11 +186,11 @@ Let's go back to three numbers so we can draw the answer. A customer likes a cof
 Which one tastes more like *Gentle*? Forget the numbers for a moment. Just look at the triangles.
 
 <figure class="ew-plate">
-  <a class="ew-plate--light" href="/images/embedding-walkthrough/05-taste-profiles.svg?v=2" aria-label="Open the three coffee taste profiles at full size">
-    <img src="/images/embedding-walkthrough/05-taste-profiles.svg?v=2" alt="Three separate triangles on the same scale. Each shows sweetness at the top, nuttiness at lower left and citrus at lower right. Gentle (0.1, 0.3, 0.3) and Pronounced (0.2, 0.6, 0.6) have level bases. The base of Citrus-led (0.1, 0.2, 0.6) slopes down to the right." width="740" height="360" loading="lazy" />
+  <a class="ew-plate--light" href="/images/embedding-walkthrough/05-taste-profiles.svg?v=8722e3e4" aria-label="Open the three coffee taste profiles at full size">
+    <img src="/images/embedding-walkthrough/05-taste-profiles.svg?v=8722e3e4" alt="Three separate triangles on the same scale. Each shows sweetness at the top, nuttiness at lower left and citrus at lower right. Gentle (0.1, 0.3, 0.3) and Pronounced (0.2, 0.6, 0.6) have level bases. The base of Citrus-led (0.1, 0.2, 0.6) slopes down to the right." width="740" height="360" loading="lazy" />
   </a>
-  <a class="ew-plate--dark" href="/images/embedding-walkthrough/05-taste-profiles-dark.svg?v=2" aria-label="Open the three coffee taste profiles at full size">
-    <img src="/images/embedding-walkthrough/05-taste-profiles-dark.svg?v=2" alt="Three separate triangles on the same scale. Each shows sweetness at the top, nuttiness at lower left and citrus at lower right. Gentle (0.1, 0.3, 0.3) and Pronounced (0.2, 0.6, 0.6) have level bases. The base of Citrus-led (0.1, 0.2, 0.6) slopes down to the right." width="740" height="360" loading="lazy" />
+  <a class="ew-plate--dark" href="/images/embedding-walkthrough/05-taste-profiles-dark.svg?v=8f20f7f2" aria-label="Open the three coffee taste profiles at full size">
+    <img src="/images/embedding-walkthrough/05-taste-profiles-dark.svg?v=8f20f7f2" alt="Three separate triangles on the same scale. Each shows sweetness at the top, nuttiness at lower left and citrus at lower right. Gentle (0.1, 0.3, 0.3) and Pronounced (0.2, 0.6, 0.6) have level bases. The base of Citrus-led (0.1, 0.2, 0.6) slopes down to the right." width="740" height="360" loading="lazy" />
   </a>
   <figcaption>Each triangle shows sweetness at the top, nuttiness on the left and citrus on the right.</figcaption>
 </figure>

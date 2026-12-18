@@ -111,7 +111,7 @@ const SENTENCES: Record<Band | 'turning', string> = {
   ask: 'A third question: how bright and citrusy is each drink? Its direction points straight up, off the floor.',
   climb:
     'Each drink rises from the spot it already had. Of the two coffees, the new one rises much higher.',
-  room: 'Three questions, one room. The two coffees still stand on the same spot of the floor, so they are still equally sweet and equally nutty. Only the new coffee rose high, so they no longer share an address. It is nearer the lemon juice now, and nothing we tasted had to change.',
+  room: 'The two coffees are still equally sweet and equally nutty. Look at the dotted lines to the lemon juice. The new coffee is closer to it than the first coffee is.',
   turning:
     'From any side, the two coffees stand one above the other, over the same spot on the floor.',
 };

@@ -1,33 +1,44 @@
 ---
 title: "From a line to an embedding"
-description: "Give coffee a taste address, one dimension at a time, and discover what an embedding is for."
+description: "How do you teach a computer what “something similar” means?"
 date: "2026-11-04"
+lastModified: "2026-12-18"
 tags: ["ai", "embeddings", "geometry", "learning"]
 author: "Rodrigo Sasaki"
 lang: "en"
 visibility: "published"
 ---
 
-Imagine a café counter. There is orange juice, lemon juice, a black coffee, a latte, and a hazelnut latte.
+A regular walks into your café and asks for his usual black coffee. You tell him you used the last of his favorite beans ten minutes ago.
 
-A customer loved the black coffee and asks you for something else they will enjoy as much. The names tell you a little. The orange juice and the lemon juice share the word juice, and loving one tells you nothing about the other.
+"That's all right," he says. "What have you got that's similar?"
 
-What if we could give taste an address? Drinks with something in common could share a neighborhood, and the map could show the similarities that names leave out.
+You probably have an answer for him already. We make these comparisons almost instinctively. **How would a computer do it?**
 
 <figure class="ew-plate">
   <a href="/images/embedding-walkthrough/01-cafe-counter.webp" aria-label="Open the café counter illustration at full size">
     <img src="/images/embedding-walkthrough/01-cafe-counter.webp" alt="A painted café counter with five drinks: orange juice, lemon juice, a black coffee, a latte, and a hazelnut latte." width="740" height="520" />
   </a>
-  <figcaption>Five drinks. Which ones are alike?</figcaption>
+  <figcaption>That's his usual coffee in the middle. Which of the other four drinks would you offer him?</figcaption>
 </figure>
+
+I don't know which drink you picked, but I'm fairly confident it wasn't the lemon juice.
+
+## By the end of this post
+
+You'll have built an embedding for a cup of coffee. You'll also be able to answer three questions.
+
+- What's an [**embedding**](#a-nutty-coffee-can-have-citrus-notes-too), and why would you give a cup of coffee one?
+- What does a [**vector** with 384 **dimensions**](#what-does-a-fourth-dimension-look-like) look like?
+- What does [**cosine similarity**](#the-same-balance-at-a-different-intensity) measure, and what does it ignore?
 
 ## One question, one line
 
-Begin with a single question about each drink: how sweet is it?
+First, let me show you how easy it is to recommend the lemon juice.
 
-Score each drink from 0 to 1. Zero is not sweet at all. One is the sweetest drink you can think of. Now draw a line, with 0 at the left end and 1 at the right. Each score becomes a spot on the line. That spot is the drink's address.
+The computer needs to know what his usual coffee tastes like. Let's start with something we can put a number on. How sweet is it?
 
-The orange juice is the sweetest, at 0.8. The hazelnut latte gets 0.6, the latte 0.4, the black coffee 0.1, and the lemon juice 0.1. These tastes and scores are invented, not measured.
+Give each drink a score from 0 to 1, from no sweetness at all to the sweetest thing you can imagine. I'm making these numbers up. Feel free to disagree with my orange juice.
 
 <figure class="ew-plate">
   <a class="ew-plate--light" href="/images/embedding-walkthrough/02-sweetness-line.svg" aria-label="Open the sweetness line at full size">
@@ -36,30 +47,32 @@ The orange juice is the sweetest, at 0.8. The hazelnut latte gets 0.6, the latte
   <a class="ew-plate--dark" href="/images/embedding-walkthrough/02-sweetness-line-dark.svg" aria-label="Open the sweetness line at full size">
     <img src="/images/embedding-walkthrough/02-sweetness-line-dark.svg" alt="How sweet is it? A horizontal line labeled sweetness, running from less at 0 to more at 1, with an arrow pointing toward more. Tick marks sit at 0, 0.1, 0.4, 0.6, 0.8 and 1. Illustrated drinks stand above the line, each with a short stem running down to its tick. Lemon juice and black coffee stand side by side at 0.1, their stems meeting at one point. The latte stands at 0.4, the hazelnut latte at 0.6 and the orange juice at 0.8." width="740" height="480" loading="lazy" />
   </a>
-  <figcaption>Each drink sits at its sweetness score.</figcaption>
+  <figcaption>Each drink gets an address on the line. Two of them have the same address.</figcaption>
 </figure>
 
-Already the line is useful. The orange juice and the black coffee, which nobody would mix up, sit far apart. The two lattes sit near each other in the middle, the hazelnut latte a little sweeter.
+Now we can ask the computer a much simpler question. Which of the four drinks we still have is closest to his usual coffee?
 
-Look at the low end. The customer asks the line for something like the black coffee. The line's answer is the lemon juice.
+The coffee is at 0.1. So is the lemon juice. You can't get any closer than that.
 
-Their sweetness matches, and that is all that matches.
+And if he'd asked for something *just as sweet*, we'd have done a pretty good job.
 
-The coffee tastes roasted and nutty, a little like the hazelnut latte. The lemon juice doesn't.
+You knew the lemon juice was a terrible idea before I'd given you a single number. It was obvious.
 
-Try nudging the coffee along the line to 0.3, away from the lemon juice. Read the line: what does it now say about the coffee's sweetness? Taste it again. It is no sweeter than before.
+Now imagine I asked you to write the code for "obviously not the lemon juice."
 
-Undo that nudge. The coffee goes back to 0.1, where its sweetness belongs. Keep what we tasted: the coffee is nutty.
+We rarely get to see a computer be this dumb. Who's going to put a recommendation system on their café's website when all it knows about a drink is how sweet it is?
 
-We need somewhere else to put that.
+The trouble is that the coffee also tastes nutty. The lemon juice doesn't. Suppose we move the coffee a little to the right, say to 0.3, to get it away from the lemon juice. What have we just told the computer?
+
+That the coffee got sweeter.
+
+Put it back. We need somewhere else to put the nuttiness.
 
 ## Give nuttiness its own direction
 
-Leave the sweetness score where it is. Add a second number for how nutty the drink tastes.
+Take a sheet of paper and draw the same line across the bottom. Start each drink at its old spot and move it **up** by how nutty it tastes.
 
-Take a sheet of paper. Each question gets its own direction on the page: sweetness runs across it, nuttiness runs up it. Two numbers now give each drink an address on the page.
-
-The lemon juice isn't nutty at all: 0. The coffee is quite nutty: 0.6. Before you look at the next picture, where do you think the two of them land?
+The coffee gets a 0.6 for nuttiness. The lemon juice gets a 0. Before you look, where will they end up relative to each other?
 
 <figure class="ew-plate">
   <a class="ew-plate--light" href="/images/embedding-walkthrough/03-nuttiness-map.svg" aria-label="Open the sweetness-and-nuttiness page at full size">
@@ -68,24 +81,22 @@ The lemon juice isn't nutty at all: 0. The coffee is quite nutty: 0.6. Before yo
   <a class="ew-plate--dark" href="/images/embedding-walkthrough/03-nuttiness-map-dark.svg" aria-label="Open the sweetness-and-nuttiness page at full size">
     <img src="/images/embedding-walkthrough/03-nuttiness-map-dark.svg" alt="A page with sweetness running across and nuttiness running up, each from 0 to 1. Lemon juice sits at sweetness 0.1 and nuttiness 0, with black coffee directly above it at nuttiness 0.6. Orange juice sits at sweetness 0.8 and nuttiness 0. The latte sits at sweetness 0.4 and nuttiness 0.4, a little below the black coffee. The hazelnut latte sits at sweetness 0.6 and nuttiness 0.9." width="740" height="474" loading="lazy" />
   </a>
-  <figcaption>The old sweetness addresses stay. The new direction holds a difference the line could not.</figcaption>
+  <figcaption>Read across for sweetness and up for nuttiness. The coffee is still at 0.1 on the sweetness line.</figcaption>
 </figure>
 
-Lemon juice and black coffee, which shared one spot on the line, now sit apart: the same sweetness, very different nuttiness. Neither sweetness score had to change to make room.
+The coffee is directly above the lemon juice. We managed to separate them without making either of them any sweeter.
 
-The hazelnut latte sits highest, at 0.9 nuttiness.
+Ask the computer again. This time the closest drink to the black coffee is the latte.
 
-Put the customer's request to the page. The drink nearest the black coffee is now the latte, coffee softened with milk: sweeter, and a little less nutty.
-
-Then the barista opens another bag of beans.
+I'd be much more comfortable serving that.
 
 ## A nutty coffee can have citrus notes, too
 
-The new coffee is just as sweet and just as nutty as the first, but it has something the first barely has: a bright citrus note that comes from the bean itself.[^flavor]
+Then you remember a bag of beans you got from a different roaster. You brew a cup. It's just as sweet and just as nutty as his usual coffee, but this one has a bright, lemony finish.
 
-Its scores are 0.1 and 0.6. Where does it land?
+Both coffees have the same address, `[0.1, 0.6]`.
 
-The lemon juice shares the new coffee's brightness. Try the nudge again: move the new coffee toward the lemon juice, but first guess what the map will get wrong.
+See if you can move the new coffee toward the lemon juice while keeping it just as sweet and just as nutty as the first coffee.
 
 <figure class="ew-piece" data-ew="coffee-placement">
   <a class="ew-fallback ew-plate--light" href="/images/embedding-walkthrough/03b-placement-experiment.svg" aria-label="Open the coffee placement experiment at full size">
@@ -95,14 +106,12 @@ The lemon juice shares the new coffee's brightness. Try the nudge again: move th
     <img src="/images/embedding-walkthrough/03b-placement-experiment-dark.svg" alt="A trial on the existing sweetness-and-nuttiness map. The original coffee stays at its nutty address. The new coffee's previous position is ghosted there. A guide arrow moves the new coffee toward lemon juice by lowering its nuttiness score, keeping sweetness unchanged. It is closer to lemon juice, but the map now calls it less nutty even though tasting says the coffees are equally nutty." width="740" height="474" loading="lazy" />
   </a>
   <div class="ew-stage"></div>
-  <figcaption id="ew-cap-coffee-placement">Once you move it, a dashed cup marks where the new coffee started. Moving it changes only its placement, never its taste.</figcaption>
+  <figcaption id="ew-cap-coffee-placement">Try a few spots. Can you keep all three promises at once?</figcaption>
 </figure>
 
-Put the new coffee back.
+Moving sideways changes the sweetness. Moving up or down changes the nuttiness. We've used up the whole sheet of paper.
 
-Squeeze a new kind of difference into an old direction, and the map lies about the old one.
-
-So let the page become a room, with a third direction for citrus brightness.
+By now you probably know what to do. Lay the paper on the floor. Let each drink rise off the page by how citrusy it tastes. Which of the two coffees will rise higher?
 
 <figure class="ew-piece" data-ew="page-to-room">
   <a class="ew-fallback ew-plate--light" href="/images/embedding-walkthrough/04-citrus-space.svg" aria-label="Open the taste room at full size">
@@ -112,52 +121,87 @@ So let the page become a room, with a third direction for citrus brightness.
     <img src="/images/embedding-walkthrough/04-citrus-space-dark.svg" alt="The taste map as a room. The sweetness-and-nuttiness page has become the floor. Every drink stands on its old spot and rises by how citrusy it tastes. The two black coffees share one spot on the floor, but the new coffee rises much higher, nearer the lemon juice." width="740" height="571" loading="lazy" />
   </a>
   <div class="ew-stage"></div>
-  <figcaption id="ew-cap-page-to-room">Follow the two black coffees from the line to the room.</figcaption>
+  <figcaption id="ew-cap-page-to-room">Build the room, then turn it. Look at the spots on the floor under the two coffees.</figcaption>
 </figure>
 
-A line, a page, a room: each is a space, a place to give addresses.
+Look down from the ceiling and the coffees still share a spot. Look from the side and you can see the difference. The first coffee barely leaves the floor, at 0.1. The new one rises to 0.6.
 
-**This is an embedding:** giving things addresses in a space so that useful relationships appear in their arrangement.
+Before you pour him a cup, ask the computer again. Which drink is closest to his usual coffee now?
+
+**It still picks the latte.** Measure straight from his usual coffee to the latte and you get 0.37. To the new coffee, 0.50.
+
+"How about a latte?"
+
+"Oh, I always drink it black."
+
+Did you wonder whether he'd want milk when you first looked at the picture?
+
+Maybe you did. But remember, we never gave the computer a list of ingredients, and I don't think we should. We're trying to describe how the drinks taste.
+
+To the computer, each drink is just a list of three numbers. The latte is `[0.4, 0.4, 0]`.
+
+You slide the new coffee across the counter. He takes a sip. "That's the one."
+
+We've just built an **embedding**. We gave each drink an address, and now the distance between two addresses tells us something about how alike the drinks taste.
 
 The sweetness line was already one.
 
-Written down, an address is a short list of numbers, one per direction. In the order sweetness, nuttiness, citrus brightness, the first coffee is 0.1, 0.6, 0.1, and the new one is 0.1, 0.6, 0.6. Ask about creaminess or smokiness too, and every address grows a number.
+## What does a fourth dimension look like?
 
-We stop being able to draw a room after three directions. We don't need to. A fourth number is no harder to store than a third, and neither is the 384th. All we need are the numbers, and a way to compare them.
+We've used up the room. I still have a question about the new coffee, though. How much body does it have? Tea feels thin in your mouth. A milkshake feels thick. Let's put our coffee halfway between them.
 
-One picture does survive the jump. Lay the questions out as spokes from a center, one spoke per question, mark each score along its spoke, and join the marks. The drink becomes a shape. The shape depends on the order we give the spokes, which is only a convention, but a drink's shape next to another drink's shape compares the same way in any order.
+Here's its address before and after we asked that question.
 
-<figure class="ew-plate">
-  <a class="ew-plate--light" href="/images/embedding-walkthrough/04b-taste-shape.svg" aria-label="Open the taste shapes at full size">
-    <img src="/images/embedding-walkthrough/04b-taste-shape.svg" alt="The new coffee drawn twice as a taste shape. Left, three spokes for sweetness, nuttiness, and citrus brightness, scored 0.1, 0.6 and 0.6, joined into a triangle. Right, the same coffee with twelve spokes, the first three unchanged and nine more imagined questions, joined into an irregular blob." width="740" height="520" loading="lazy" />
-  </a>
-  <a class="ew-plate--dark" href="/images/embedding-walkthrough/04b-taste-shape-dark.svg" aria-label="Open the taste shapes at full size">
-    <img src="/images/embedding-walkthrough/04b-taste-shape-dark.svg" alt="The new coffee drawn twice as a taste shape. Left, three spokes for sweetness, nuttiness, and citrus brightness, scored 0.1, 0.6 and 0.6, joined into a triangle. Right, the same coffee with twelve spokes, the first three unchanged and nine more imagined questions, joined into an irregular blob." width="740" height="520" loading="lazy" />
-  </a>
-  <figcaption>The same coffee with three questions and with twelve. More questions change the outline, not the idea.</figcaption>
-</figure>
+```text
+[0.1, 0.6, 0.6]
+[0.1, 0.6, 0.6, 0.5]
+```
+
+Boom. We just added a fourth dimension.
+
+I have no idea how to draw the fourth direction in that room. Luckily, the computer never had to draw the first three anyway.
+
+And now something may have clicked. If I asked you how bitter the coffee was, where would you put your answer?
+
+I bet you didn't even try to draw it. You'd just add a fifth number.
+
+We can keep going. How floral does it smell? How silky does it feel? We can add a number for anything we want to compare, as long as we ask the same questions in the same order for every drink.
+
+How many numbers do we need? Two were enough to tell the black coffee from the lemon juice. If we scored every flavor, aroma and texture in the World Coffee Research lexicon, we'd have 110 numbers for a single cup.[^flavor]
+
+Give one embedding model the sentence "I always drink it black" and you get back 384 numbers. Another can give you as many as 4,096 for those same five words.[^dimensions]
+
+We chose what to put in each spot for our drinks. The model learns what to put in each spot for a sentence. You can compare two of its lists without knowing what the 237th number means.
+
+That list of numbers has a name. It's called a **vector**. Each position in the list corresponds to a **dimension**.
+
+If you ask me for *the embedding of the coffee*, I'll give you the four-dimensional vector `[0.1, 0.6, 0.6, 0.5]`. Ask the first model for *the embedding of a sentence* and you'll get a 384-dimensional vector.
+
+We left milk out of our list entirely. Here's something a little stranger. We can go to the trouble of measuring a difference and still manage to ignore it.
 
 ## The same balance, at a different intensity
 
-Another regular loved a gentle black coffee and wants another like it. That wish contains a choice: what counts as a good match?
+Let's go back to three numbers so we can draw the answer. A customer likes a coffee we'll call *Gentle*. You've got two others for them to try, *Pronounced* and *Citrus-led*.
 
-Here is that gentle cup beside two other black coffees, all poured the same size. One tastes stronger. Call it pronounced. The other leans toward citrus. Call it citrus-led.
+Which one tastes more like *Gentle*? Forget the numbers for a moment. Just look at the triangles.
 
 <figure class="ew-plate">
-  <a class="ew-plate--light" href="/images/embedding-walkthrough/05-taste-profiles.svg" aria-label="Open the three coffee taste profiles at full size">
-    <img src="/images/embedding-walkthrough/05-taste-profiles.svg" alt="Three black coffees drawn as taste shapes on one set of three spokes for sweetness, nuttiness, and citrus brightness. Gentle: 0.1, 0.3 and 0.3. Pronounced: 0.2, 0.6 and 0.6. Citrus-led: 0.1, 0.2 and 0.6. The pronounced outline is the gentle outline at twice the size; the citrus-led outline reaches farther along the citrus spoke." width="740" height="520" loading="lazy" />
+  <a class="ew-plate--light" href="/images/embedding-walkthrough/05-taste-profiles.svg?v=2" aria-label="Open the three coffee taste profiles at full size">
+    <img src="/images/embedding-walkthrough/05-taste-profiles.svg?v=2" alt="Three separate triangles on the same scale. Each shows sweetness at the top, nuttiness at lower left and citrus at lower right. Gentle (0.1, 0.3, 0.3) and Pronounced (0.2, 0.6, 0.6) have level bases. The base of Citrus-led (0.1, 0.2, 0.6) slopes down to the right." width="740" height="360" loading="lazy" />
   </a>
-  <a class="ew-plate--dark" href="/images/embedding-walkthrough/05-taste-profiles-dark.svg" aria-label="Open the three coffee taste profiles at full size">
-    <img src="/images/embedding-walkthrough/05-taste-profiles-dark.svg" alt="Three black coffees drawn as taste shapes on one set of three spokes for sweetness, nuttiness, and citrus brightness. Gentle: 0.1, 0.3 and 0.3. Pronounced: 0.2, 0.6 and 0.6. Citrus-led: 0.1, 0.2 and 0.6. The pronounced outline is the gentle outline at twice the size; the citrus-led outline reaches farther along the citrus spoke." width="740" height="520" loading="lazy" />
+  <a class="ew-plate--dark" href="/images/embedding-walkthrough/05-taste-profiles-dark.svg?v=2" aria-label="Open the three coffee taste profiles at full size">
+    <img src="/images/embedding-walkthrough/05-taste-profiles-dark.svg?v=2" alt="Three separate triangles on the same scale. Each shows sweetness at the top, nuttiness at lower left and citrus at lower right. Gentle (0.1, 0.3, 0.3) and Pronounced (0.2, 0.6, 0.6) have level bases. The base of Citrus-led (0.1, 0.2, 0.6) slopes down to the right." width="740" height="360" loading="lazy" />
   </a>
-  <figcaption>Three black coffees drawn as shapes, laid over one another. Where two outlines run close on a spoke, the drinks taste close on that question.</figcaption>
+  <figcaption>Each triangle shows sweetness at the top, nuttiness on the left and citrus on the right.</figcaption>
 </figure>
 
-Which of the other two tastes most like the gentle one?
+*Pronounced* is just a bigger version of *Gentle*. Twice the sweetness, twice the nuttiness, twice the citrus. Shrink its triangle by half and all three corners line up.
 
-The corner where every score is zero, where the arrows will begin, is a glass of plain water. Until now, a direction was one question. An arrow drawn from the water can lean partly toward nuttiness and partly toward citrus.
+Now look at the bottom edge of *Citrus-led*. See how it slopes down toward the citrus corner? There's more citrus and less nuttiness than in *Gentle*. You can shrink that triangle all you like and the bottom edge will still slope.
 
-Ask the map two ways: with a ruler, measuring straight-line distance, and by which way the arrows point.
+So far we've used a ruler to find the nearest coffee. How would we get the computer to spot the two matching shapes you just saw?
+
+Imagine a glass of water at `[0, 0, 0]`. Draw an arrow from the water to each coffee. If you double every number in a coffee's address, what happens to its arrow? Does it turn?
 
 <figure class="ew-piece" data-ew="ruler-or-arrows">
   <a class="ew-fallback ew-plate--light" href="/images/embedding-walkthrough/06-taste-directions.svg" aria-label="Open the ruler-and-arrows figure at full size">
@@ -167,45 +211,39 @@ Ask the map two ways: with a ruler, measuring straight-line distance, and by whi
     <img src="/images/embedding-walkthrough/06-taste-directions-dark.svg" alt="A view of three-part taste addresses with arrows from one start. The gentle and pronounced coffee profiles point in exactly the same direction, with the pronounced profile's arrow twice as long. The citrus-led profile points in a different direction. Small equal-sized coffee cups identify the destinations. Measured by straight-line nearness, the citrus-led cup is closer to the gentle one." width="740" height="590" loading="lazy" />
   </a>
   <div class="ew-stage"></div>
-  <figcaption id="ew-cap-ruler-or-arrows">Ask the map two ways, with a ruler and with arrows from the start. Turn the room to check what the drawing shows.</figcaption>
+  <figcaption id="ew-cap-ruler-or-arrows">Try the ruler, then draw the arrows. Make your cup stronger and watch which score stays put.</figcaption>
 </figure>
 
-Comparing only which way arrows point, ignoring their length, has a name: **cosine similarity**. Arrows that point the same way score 1, as the gentle and pronounced cups do. Arrows at right angles, sharing nothing, score 0. It is the usual way to compare embeddings.[^cosine]
+The ruler picks *Citrus-led*. The other cup is so much stronger that it ends up farther away.
 
-By cosine similarity, the gentle cup and the pronounced cup are a perfect match. To the regular, who loved the gentle cup for being gentle, they are not.
+The arrows pick *Pronounced*. Its arrow is twice as long as the one for *Gentle* and points in exactly the same direction.
 
-Choosing how to compare addresses means choosing which differences should count.
+Comparing the directions of two arrows while ignoring their lengths is called **cosine similarity**. Arrows pointing the same way score 1. At a right angle they score 0. Point them in opposite directions and you get −1.[^cosine]
 
-## How does the model learn the map?
+So *Pronounced* gets a perfect score. Now imagine the customer telling you, "What I liked about it was how gentle it was."
 
-We chose these taste questions ourselves, and scored every drink by hand.
+When the computer recommended lemon juice, we'd left an important difference out of the numbers. With *Pronounced*, the difference was right there in the numbers. We picked a way of comparing them that ignored it.
 
-Now swap the drinks for text: menu notes, a request typed into the café's site. But who tastes a sentence? There are too many sentences to score by hand, and nobody knows which questions to ask.
+In the time it took you to look at that first picture, you'd already done both jobs. You'd picked out the differences between the drinks and decided which ones mattered to our regular.
 
-Words alone make a poor map. Say a customer types "a nutty coffee with a little brightness." A menu note reads "hazelnut roast, lemony finish." They share no words. A notice that reads "the coffee bar is closed for a little while" shares three words with the request and means nothing to it. Counting shared words gets both backward.
+## One last question
 
-So the job goes to a program that reads a piece of text and writes down its address. That program is the model. Nobody hands it taste questions. It learns from examples that say only this much: these two belong together, that one does not. A request for a bright nutty coffee belongs with the note "toasted nuts, bright and clean," and not with the notice about the closed bar.[^ranking]
+Imagine this was the first thing I'd asked you.
 
-Before training, every address is a guess, and the nearest note to that request could be anything. Each example nudges the addresses: the pair we wanted moves a little closer, the stranger a little farther. Then the next example, and the next. The map is the sum of those small corrections. Closeness is judged the way the arrows judged the cups, by direction, so a stronger and a milder note of the same balance end up neighbors.
+> I have a 384-dimensional embedding of a cup of coffee. I make a copy of the vector and double every number in it. What's the cosine similarity between the two vectors?
 
-At the counter, when the page lied, we fixed it by adding a direction. The model cannot. Before training starts, its builders decide how many numbers every address gets, hundreds or a few thousand, and that count never changes.[^training] What a nudge moves is the model's settings, the ones that write every address, so no text ever moves alone. Texts that share words, or share a meaning, move together, including texts the model will only meet after training. A real model has millions of those settings, and a sentence's address is computed from all of them.
+Somewhere between the lemon juice and the triangles, that became a four-word question.
 
-Nobody names the directions, either. We called ours sweetness, nuttiness, and citrus brightness. In a real model no single number means nutty. A likeness is spread across many numbers, and nobody chose what number 412 is for.[^learned] The examples asked for certain texts to sit together, and the directions became whatever that took. Where hundreds of them run out of room, the map gets some neighbors wrong, in ways no single number will show you.
+**Did the arrow turn?**
 
-That evening, the customer who loved the black coffee opens the café's site and types what they want: "a nutty coffee with a little brightness." The model writes it an address like any other text. The nearest address belongs to the menu note for the second bag of beans: "almond notes, citrus finish."
+No. It just got longer. The answer is **1**.
 
-Next morning, you pour them a cup. Not one word in common with their request, and the nearest address on the map.
-
-We began with one question and a line. At the counter we grew the map by asking another question, and another. The model grows it by nudging addresses until the examples agree. Either way the result is the same kind of thing: an arrangement in which being near means being alike. That is what an embedding is for.
+You just did geometry in 384 dimensions. And I didn't even show you the numbers.
 
 ## Notes and further reading
 
-[^flavor]: [World Coffee Research's Sensory Lexicon](https://worldcoffeeresearch.org/resources/sensory-lexicon) describes 110 flavor, aroma, and texture attributes of coffee, among them citrus notes such as lemon and orange, and nutty notes such as hazelnut and almond.
+[^flavor]: [World Coffee Research's Sensory Lexicon](https://worldcoffeeresearch.org/resources/sensory-lexicon) gives tasters a reference for judging how intense each attribute is. The scores here are invented. You can [see the same coffee scored on three questions and on twelve](/images/embedding-walkthrough/04b-taste-shape.svg).
 
-[^cosine]: [Google's explanation of supervised similarity measures](https://developers.google.com/machine-learning/clustering/dnn-clustering/supervised-similarity) compares straight-line distance with direction-based similarity. Our cups, as sweetness, nuttiness, citrus brightness: gentle `(0.1, 0.3, 0.3)`, pronounced `(0.2, 0.6, 0.6)`, citrus-led `(0.1, 0.2, 0.6)`. For the direction score, multiply matching scores, add them, and divide by the two arrow lengths. For gentle and citrus-led that is `0.01 + 0.06 + 0.18 = 0.25`, divided by `0.436 × 0.640`, which gives about `0.90`, an angle of about 26 degrees. Gentle and pronounced score exactly `1`. By straight-line distance the citrus-led cup is nearer, `0.32` against `0.44`. Real embeddings can contain negative numbers, so their arrows can point apart and score as low as `-1`. Once every arrow has length 1, distance and direction rank pairs identically. [OpenAI's embeddings guide](https://developers.openai.com/api/docs/guides/embeddings) recommends cosine similarity for comparing its embeddings, which come at length 1.
+[^dimensions]: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) produces 384 numbers per sentence. With [Qwen3-Embedding-8B](https://huggingface.co/Qwen/Qwen3-Embedding-8B), you can choose a length from 32 to 4,096.
 
-[^training]: [Google's explanation of obtaining embeddings](https://developers.google.com/machine-learning/crash-course/embeddings/obtaining-embeddings) describes choosing an embedding layer's size before training and learning its values during training. Each number in an address is what you will see called a dimension. [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) writes 384 numbers per address, OpenAI's text-embedding-3-small writes 1,536, and text-embedding-3-large writes 3,072 by default.
-
-[^ranking]: [Sentence Transformers' ranking-loss documentation](https://www.sbert.net/docs/package_reference/sentence_transformer/losses.html#multiplenegativesrankingloss) describes training a request's matching passage to score above the other passages in its batch. By default it scores each pair with cosine similarity, so training turns the request's arrow toward its match.
-
-[^learned]: [Google's introduction to embedding space](https://developers.google.com/machine-learning/crash-course/embeddings/embedding-space) explains why the individual dimensions of a learned embedding, the single numbers in an address, rarely have a simple interpretation. A direction that mixes many numbers sometimes does. Our named taste directions are a teaching aid.
+[^cosine]: For the gentle and citrus-led coffees, multiply matching numbers and add the products. You get `0.01 + 0.06 + 0.18 = 0.25`. Divide by the lengths of the two arrows, `0.436 × 0.640`, and you get about `0.90`. Straight-line distance favors the citrus-led cup, `0.32` against `0.44`. If all arrows have length 1, both comparisons rank the results in the same order. [Google illustrates the relationship between the two measures](https://developers.google.com/machine-learning/clustering/dnn-clustering/supervised-similarity).

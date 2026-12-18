@@ -334,7 +334,7 @@ const ALT = {
   '04b-taste-shape':
     "The new coffee drawn twice as a taste shape. Left, three spokes for sweetness, nuttiness, and citrus brightness, scored 0.1, 0.6 and 0.6, joined into a triangle. Right, the same coffee with twelve spokes, the first three unchanged and nine more imagined questions, joined into an irregular blob.",
   '05-taste-profiles':
-    "Three black coffees drawn as taste shapes on one set of three spokes for sweetness, nuttiness, and citrus brightness. Gentle: 0.1, 0.3 and 0.3. Pronounced: 0.2, 0.6 and 0.6. Citrus-led: 0.1, 0.2 and 0.6. The pronounced outline is the gentle outline at twice the size; the citrus-led outline reaches farther along the citrus spoke.",
+    "Three separate triangles on the same scale. Each shows sweetness at the top, nuttiness at lower left and citrus at lower right. Gentle (0.1, 0.3, 0.3) and Pronounced (0.2, 0.6, 0.6) have level bases. The base of Citrus-led (0.1, 0.2, 0.6) slopes down to the right.",
   '06-taste-directions':
     "A view of three-part taste addresses with arrows from one start. The gentle and pronounced coffee profiles point in exactly the same direction, with the pronounced profile's arrow twice as long. The citrus-led profile points in a different direction. Small equal-sized coffee cups identify the destinations. Measured by straight-line nearness, the citrus-led cup is closer to the gentle one.",
 } as const;
@@ -1151,68 +1151,64 @@ function tasteShape(ink: Ink): Plate {
 }
 
 // ---------------------------------------------------------------------------
-// 05: the three cups laid over one another on one radar
+// 05: one triangle per cup. Keep a common scale, including on the smallest
+// triangle, so the reader can compare both shape and size at a glance.
 
 function tasteProfiles(ink: Ink): Plate {
   const width = 740;
-  const height = 520;
-  const spriteSize = 80;
-  const radar: Radar = { center: { x: 230, y: 300 }, radius: 125, count: 3 };
-  const legendX = 520;
-  // The smallest outline is painted last, so it stays visible over the larger ones.
+  const height = 360;
   const cups: readonly { id: CupId; title: string; color: string }[] = [
     { id: 'gentle', title: 'Gentle', color: ink.blue },
     { id: 'pronounced', title: 'Pronounced', color: ink.secondary },
     { id: 'citrus-led', title: 'Citrus-led', color: ink.amber },
   ];
 
-  const shapes = [...cups].reverse().flatMap((cup) => {
-    const taste = CUPS[cup.id];
-    return radarShape(radar, [taste.s, taste.n, taste.c], cup.color, {
-      paper: ink.paper,
-      fillOpacity: 0.14,
-      dot: 4.5,
-    });
-  });
-  const legend = cups.flatMap((cup, i) => {
-    const y = 262 + i * 52;
-    const taste = CUPS[cup.id];
-    return [
-      el('rect', { x: legendX, y: y - 12, width: 14, height: 14, rx: 3, fill: cup.color }),
-      text({ x: legendX + 24, y }, cup.title, { size: 16, fill: ink.text, weight: 700 }),
-      text({ x: legendX + 24, y: y + 20 }, `${taste.s}, ${taste.n}, ${taste.c}`, {
-        size: 13,
+  const panels = cups.flatMap((cup, i) => {
+    const x = 130 + i * 240;
+    const radar: Radar = { center: { x, y: 198 }, radius: 180, count: 3 };
+    const scores = vector(CUPS[cup.id]);
+    // Put each number next to its vertex so the only lines are the triangle itself.
+    const labels = scores.map((score, j) => {
+      const corner = spokeAt(radar, j, score * radar.radius);
+      return text({ x: corner.x, y: corner.y + (j === 0 ? -19 : 35) }, String(score), {
+        size: 23,
         fill: ink.secondary,
+        anchor: 'middle',
+      });
+    });
+    return [
+      ...labels,
+      ...radarShape(radar, scores, cup.color, {
+        paper: ink.paper,
+        fillOpacity: 0.42,
+        dot: 5.5,
+      }),
+      text({ x, y: 335 }, cup.title, {
+        size: 28,
+        fill: cup.color,
+        weight: 700,
+        anchor: 'middle',
       }),
     ];
   });
 
   return {
     file: '05-taste-profiles',
-    header: '05 / THE SAME BALANCE, AT A DIFFERENT INTENSITY',
-    title: 'The same taste balance at a different intensity',
+    header: '05 / THREE COFFEES ON THE SAME SCALE',
+    title: 'Three coffee profiles drawn side by side',
     desc: ALT['05-taste-profiles'],
     width,
     height,
     sprites: ['black-coffee'],
-    spriteSize,
+    spriteSize: 86,
     body: [
-      text({ x: 24, y: 84 }, 'Three black coffees, poured the same size', {
-        size: 26,
+      text({ x: 24, y: 79 }, 'Which two have the same shape?', {
+        size: 31,
         fill: ink.text,
         weight: 700,
       }),
-      ...radarGrid(radar, ink),
-      ...shapes,
-      ...spokeNames(radar, threeSpokes(CUPS.gentle).map((spoke) => spoke.name), ink.secondary, 14),
-      use('black-coffee', { x: legendX + 40, y: 190 }),
-      text({ x: legendX, y: 226 }, 'sweetness, nuttiness, citrus', { size: 12, fill: ink.secondary }),
-      ...legend,
-      text({ x: 370, y: 494 }, 'Imagined taste ratings.', {
-        size: 14,
-        fill: ink.secondary,
-        anchor: 'middle',
-      }),
+      use('black-coffee', { x: 672, y: 94 }),
+      ...panels,
     ],
   };
 }
